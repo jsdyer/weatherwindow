@@ -3,6 +3,8 @@
   "presets": ["ns-19", "pe-5", "bc-74", "on-143", "qc-147", "nt-24", "nu-21", "yt-16"],
   "api_base": "https://api.weather.gc.ca/collections/",
   "timeout_ms": 20000,
+  "history_radius_km": 50,
+  "history_page_limit": 8,
   "alert_page_limit": 8,
   "aqhi_max_distance_km": 100,
   "observation_stale_minutes": 180,

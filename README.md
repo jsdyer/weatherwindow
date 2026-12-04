@@ -5,7 +5,7 @@ A live Canadian weather board for current conditions, text and hourly forecasts,
 Use https://coolcode.ca/weatherwindow/
 
 <!-- coolcode:guide -->
-Search any listed Canadian forecast place, an ECCC place ID, or latitude, longitude; save places on this browser and set your temperature, wind and precipitation-probability limits. Matching hours are weather preferences, not an all-clear: read the separately dated official alerts and AQHI observations/forecast periods, and check the named station's distance. Missing inputs never count as a matching window.
+Choose a Canadian place or coordinates and set outdoor limits. Check the separate alerts and air quality reports. Saving a place bookmarks it. Under Past weather, choose a month and open a nearby station in Weather Archive. Compare saved airport predictions with later measurements in Forecast Receipt. These archives cannot replay the city board.
 <!-- /coolcode:guide -->
 
 ## What the board means
@@ -16,6 +16,15 @@ Search any listed Canadian forecast place, an ECCC place ID, or latitude, longit
 - Alerts retain official polygon geometry, publication/expiration times, type, colour and English text. A point-in-polygon test, including polygon holes, determines which active areas contain the selected point. The map also shows nearby alert areas. An empty successful response and a failed request are visibly different.
 - Matching hours use temperature, sustained wind (and gusts when present), and precipitation probability. They do not forecast AQHI from an observation and do not treat an absence of displayed alerts as a safety certification. Missing hourly inputs stay unknown.
 - Source failures retain successful values for the same selected place with their original source and retrieval times. Switching places clears the previous place's values. Nothing auto-refreshes without a visitor action. Press **Refresh sources** to check again.
+
+## What history can I recover?
+
+Weather Window keeps the current board in memory. A saved place opens a fresh request. The daily job checks access and retains directory metadata. It does not collect city forecasts, local alert histories, observations or AQHI time series for replay.
+
+- [Find earlier weather](https://coolcode.ca/weatherwindow/?place=ns-19&month=2024-11#history). Select Find stations for November 2024. Try Halifax Windsor Park (8202255). This sends a bounding box around the selected point to ECCC’s climate station inventory. Results use straight-line distance and overlapping listed daily dates. A listed month can have missing measurements. Select a station to request that month directly in [Weather Archive](https://coolcode.ca/weatherarchive/). Its live ECCC queries cover up to 30 years per comparison. Different station IDs can represent different periods near the same place.
+- [Forecast Receipt](https://coolcode.ca/forecastreceipt/airports/halifax/) saves separate provider predictions and later ECCC airport temperatures. Langley and Halifax began November 19, 2026. Eleven additional GFS locations began December 4. Check actual receipt dates and eligible hours by provider. The board suggests the nearest covered airport, which can be far away. It only passes an airport or climate ID and selected filters in the links.
+- [Flight Weather](https://coolcode.ca/flightweather/) and [Buoy Bench](https://coolcode.ca/buoybench/) retain aviation and marine forecast editions in rolling 90-day windows by default. Both cover selected locations. [Air Pair](https://coolcode.ca/airpair/?station=lake-major&start=2023-05-27) compares selected historical pollutant observations and model estimates. These collections have their own coverage and cannot reconstruct this board’s forecasts, alert polygons or AQHI.
+- To preserve the exact city forecast you see here, keep a dated copy including the forecast place, issue time and valid hours.
 
 ## Sources and privacy
 
@@ -29,6 +38,8 @@ Application code is MIT licensed; upstream data and the vendored map library kee
 
 `web/config.json` controls starting place/preset IDs, thresholds, request timeout, pagination cap, observation staleness (minutes), and suggested AQHI distance (km). Presets are shortcuts, not coverage restrictions. Visitors can choose any directory place or valid Canadian coordinates. For example, add `on-83` to `presets` to add Deep River without changing validation or count logic. IDs and names can be found in `web/data/catalog.json`; add no invented forecast places to the directory.
 
+For historical lookups, edit `history_radius_km` (default 50) and `history_page_limit` in the same file. A truncated response is reported as unavailable. To review new Forecast Receipt airports or aviation links, run `python3 scripts/history_airports.py`. It reads Forecast Receipt’s published `data/index.json` and `data/flight-codes.json`. Check names, coordinates, climate IDs, airport links and directory date in `web/data/history-airports.json`. Review the examples in `web/index.html` when coverage changes. Test, commit and publish as below. This small directory is independent of the daily ECCC check.
+
 Run `python3 scripts/refresh.py` to fetch the complete directory and validate live city weather, AQHI observation, AQHI forecast and alert schemas plus CORS. It writes `web/data/catalog.json` and `web/data/source-health.json` only after all checks pass. These dates describe directory/API checks, not fresh weather measurements. The app fetches weather on demand.
 
 **Browser tool · Check and publish** (`pages.yml`) refreshes these source checks daily at **09:23 UTC**, and on manual dispatch. Scheduled failures keep the previous deployment and its dates. Code pushes build offline from retained directory data; to adopt new source metadata, run the collector or manually dispatch the workflow, then test and push/deploy. A separate weekly allowlisted guard helps restore inactivity-disabled workflows. The hub's independent refresh watchdog must register `pages.yml` with the daily cadence and `data/source-health.json` → `checked_at` freshness probe. Source-check step: **Check ECCC sources and refresh place directory**.
@@ -36,6 +47,7 @@ Run `python3 scripts/refresh.py` to fetch the complete directory and validate li
 Supported direct links:
 
 - `https://coolcode.ca/weatherwindow/?place=ns-19`
+- `https://coolcode.ca/weatherwindow/?place=ns-19&month=2024-11#history` selects a month. Press Find stations to request the nearby directory.
 - `https://coolcode.ca/weatherwindow/?lat=44.65&lon=-63.6`
 
 Build and verify:

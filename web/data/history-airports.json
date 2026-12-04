@@ -1,0 +1,109 @@
+{
+  "checked": "2026-12-04",
+  "airports": [
+    {
+      "slug": "langley",
+      "name": "Langley Regional, BC",
+      "lat": 49.100833,
+      "lon": -122.630833,
+      "climate": "1104570",
+      "icao": null
+    },
+    {
+      "slug": "halifax",
+      "name": "Halifax Stanfield, NS",
+      "lat": 44.881111,
+      "lon": -63.508611,
+      "climate": "8202251",
+      "icao": "CYHZ"
+    },
+    {
+      "slug": "calgary",
+      "name": "Calgary International, AB",
+      "lat": 51.1225,
+      "lon": -114.013333,
+      "climate": "3031092",
+      "icao": "CYYC"
+    },
+    {
+      "slug": "regina",
+      "name": "Regina International, SK",
+      "lat": 50.432222,
+      "lon": -104.666111,
+      "climate": "4016566",
+      "icao": "CYQR"
+    },
+    {
+      "slug": "winnipeg",
+      "name": "Winnipeg International, MB",
+      "lat": 49.91,
+      "lon": -97.24,
+      "climate": "5023227",
+      "icao": "CYWG"
+    },
+    {
+      "slug": "toronto",
+      "name": "Toronto Pearson, ON",
+      "lat": 43.676667,
+      "lon": -79.630556,
+      "climate": "6158731",
+      "icao": "CYYZ"
+    },
+    {
+      "slug": "montreal",
+      "name": "Montréal–Trudeau, QC",
+      "lat": 45.470556,
+      "lon": -73.740833,
+      "climate": "7025251",
+      "icao": "CYUL"
+    },
+    {
+      "slug": "moncton",
+      "name": "Greater Moncton, NB",
+      "lat": 46.112222,
+      "lon": -64.678611,
+      "climate": "8103201",
+      "icao": "CYQM"
+    },
+    {
+      "slug": "charlottetown",
+      "name": "Charlottetown, PE",
+      "lat": 46.289167,
+      "lon": -63.119167,
+      "climate": "8300301",
+      "icao": "CYYG"
+    },
+    {
+      "slug": "stjohns",
+      "name": "St. John’s International, NL",
+      "lat": 47.618611,
+      "lon": -52.7525,
+      "climate": "8403505",
+      "icao": "CYYT"
+    },
+    {
+      "slug": "whitehorse",
+      "name": "Whitehorse, YT",
+      "lat": 60.709444,
+      "lon": -135.067222,
+      "climate": "2101303",
+      "icao": "CYXY"
+    },
+    {
+      "slug": "yellowknife",
+      "name": "Yellowknife, NT",
+      "lat": 62.463056,
+      "lon": -114.440278,
+      "climate": "2204101",
+      "icao": "CYZF"
+    },
+    {
+      "slug": "iqaluit",
+      "name": "Iqaluit, NU",
+      "lat": 63.756667,
+      "lon": -68.556111,
+      "climate": "2402596",
+      "icao": "CYFB"
+    }
+  ]
+}

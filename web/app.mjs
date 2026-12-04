@@ -1,3 +1,4 @@
+import {monthRange,previousMonth,searchBox,nearbyStations,archiveLink,airportLinks} from './history.mjs';
 import {weather,findPlace,nearest,observations,newestForecast,relevantAlerts,windows,windowStatus,ageLabel,thresholds} from './model.mjs';
 const $=id=>document.getElementById(id),node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;},key='coolcode:weatherwindow:';
 const fmt=(v,s='')=>v===null||v===undefined?'Unavailable':`${v}${s}`;
@@ -32,7 +33,85 @@ function render(){if(!selected||!board)return;$('selected').textContent=selected
  $('air-forecast').replaceChildren();const af=board.airForecast?.data;if(af){$('air-forecast').append(node('p',`${af.location_name_en} · issued ${date(af.publication_datetime)} · ${ageLabel(af.publication_datetime,1440)}`));for(const p of Object.values(af.forecast_period))$('air-forecast').append(node('p',`${p.forecast_period_en}: AQHI ${fmt(p.aqhi)}${p.aqhi_insmoke!==null&&p.aqhi_insmoke!==undefined?' · in smoke '+p.aqhi_insmoke:''}`));}else $('air-forecast').append(node('p',board.airForecast?.error||'No nearby AQHI forecast period is available.'));
  $('alerts').replaceChildren();const matched=relevantAlerts(board.alerts?.data||[],selected);$('alert-status').textContent=board.alerts?.error?`Alert request failed. ${board.alerts.data?'Previously fetched alert areas remain visible; they may have changed.':'Alert status is unknown.'}`:board.alerts?`${matched.length} active alert area${matched.length===1?'':'s'} contain this point · retrieved ${date(board.alerts.fetched)}. Nearby polygons are also shown on the map.`:'Checking official alert areas…';for(const f of matched){const p=f.properties,detail=node('details',undefined,'alert');detail.open=true;detail.append(node('summary',`${p.alert_name_en} · ${p.feature_name_en}${p.risk_colour_en?' · '+p.risk_colour_en:''}`),node('p',`Published ${date(p.publication_datetime)} · expires ${date(p.expiration_datetime)} · ${p.status_en||''}`),node('pre',p.alert_text_en||'Read the official alert on weather.gc.ca.'));$('alerts').append(detail);}
  renderHours();renderSaved();renderMap();}
-async function choose(place){selected=place;$('place').value=place.forecast_id?`${place.lat}, ${place.lon}`:`${place.name}, ${place.province}`;renderSaved();await load();}
+let historyRequest=0, airportDirectory=null;
+const historyMonth=$('history-month');
+historyMonth.max=new Date().toISOString().slice(0,7);
+const requestedMonth=new URLSearchParams(location.search).get('month');
+historyMonth.value=monthRange(requestedMonth)&&requestedMonth<=historyMonth.max ? requestedMonth : previousMonth(new Date());
+
+function historyLink(label,url) {
+ const link=node('a',label);
+ link.href=url;
+ return link;
+}
+
+function showAirport() {
+ const box=$('history-airport');
+ box.replaceChildren();
+ if(!selected||!airportDirectory)return;
+ const airport=airportLinks(airportDirectory.airports,selected);
+ if(!airport)return;
+ const title=node('strong',airport.name);
+ const note=node('p',`About ${Math.round(airport.distance)} km from your point. This is the closest of the ${airportDirectory.airports.length} Forecast Receipt airports in the ${airportDirectory.checked} directory. Local conditions can differ.`);
+ const chart=historyLink('Compare one to five days ahead at this airport',airport.receipt);
+ box.append(title,note,chart);
+ const range=monthRange(historyMonth.value);
+ if(range) {
+  const p=node('p');
+  p.append(historyLink(`Daily measurements here for ${historyMonth.value}`,archiveLink(airport.climate,range)),'. Check the station dates for coverage.');
+  box.append(p);
+ }
+ if(airport.flight) {
+  const p=node('p');
+  p.append(historyLink('Read this airport’s aviation forecasts and reports',airport.flight));
+  box.append(p);
+ }
+}
+
+function resetHistory() {
+ historyRequest++;
+ $('history-results').replaceChildren();
+ $('history-status').textContent='';
+ $('history-search').disabled=!selected;
+ $('history-place').textContent=`Search within ${config.history_radius_km} km of ${selected.name}. Choose a station to open its daily observations for the month.`;
+ showAirport();
+}
+historyMonth.addEventListener('input',()=>{if(selected)resetHistory();});
+$('history-form').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const range=monthRange(historyMonth.value), place=selected, status=$('history-status');
+ if(!range||!place) {
+  status.textContent='Choose a place and enter a month as YYYY-MM.';
+  return;
+ }
+ const request=++historyRequest, radius=config.history_radius_km;
+ $('history-results').replaceChildren();
+ $('history-search').disabled=true;
+ status.textContent='Checking the ECCC daily station directory…';
+ try {
+  const features=await collection(api('climate-stations',{bbox:searchBox(place,radius),limit:500}),config.history_page_limit);
+  if(request!==historyRequest)return;
+  const rows=nearbyStations(features,place,range,radius);
+  status.textContent=rows.length
+   ? `${rows.length} station record${rows.length===1?'':'s'} with dates overlapping ${historyMonth.value}, closest first. Check individual days for gaps.`
+   : 'No station in this radius listed daily dates overlapping that month. Try another month or search farther away in Weather Archive.';
+  for(const row of rows) {
+   const item=node('li');
+   item.append(historyLink(row.name,row.url),node('small',`${row.km.toFixed(1)} km · ${row.id} · listed ${row.first} to ${row.last}`));
+   $('history-results').append(item);
+  }
+ } catch {
+  if(request===historyRequest)status.textContent='The station search could not finish. Try again or search Weather Archive directly.';
+ } finally {
+  if(request===historyRequest)$('history-search').disabled=false;
+ }
+});
+fetch('./data/history-airports.json').then(r=>r.json()).then(data=>{
+ airportDirectory=data;
+ showAirport();
+}).catch(()=>{$('history-airport').textContent='The airport directory is unavailable. Choose an airport in Forecast Receipt.';});
+
+async function choose(place){selected=place;resetHistory();$('place').value=place.forecast_id?`${place.lat}, ${place.lon}`:`${place.name}, ${place.province}`;renderSaved();await load();}
 async function load(){if(!selected)return;const n=++generation,p=selected;const old=board?.id===p.id?board:null;board=old||{id:p.id};$('status').textContent='Checking weather, air quality and official alerts…';$('refresh').disabled=true;render();const box=[Math.max(-180,p.lon-1),Math.max(-90,p.lat-1),Math.min(180,p.lon+1),Math.min(90,p.lat+1)].join(',');
  const tasks={city:()=>json(new URL(`citypageweather-realtime/items/${encodeURIComponent(p.forecast_id||p.id)}?f=json`,config.api_base)).then(f=>{if(f?.properties?.identifier!==(p.forecast_id||p.id))throw Error('ECCC returned a different forecast place');return weather(f);}),aqhi:()=>collection(api('aqhi-observations-realtime',{latest:'true',limit:1000}),2).then(observations),alerts:()=>collection(api('weather-alerts',{bbox:box,limit:100}),config.alert_page_limit).then(features=>{for(const f of features){if(!['Polygon','MultiPolygon'].includes(f.geometry?.type)||typeof f.properties?.alert_name_en!=='string'||typeof f.properties?.alert_text_en!=='string')throw Error('Unexpected alert geometry or text schema');}return features;})};
  await Promise.all(Object.entries(tasks).map(async([name,fn])=>{try{const value=await fn();if(n===generation)board[name]={data:value,fetched:new Date().toISOString()};}catch(e){if(n===generation)board[name]={...board[name],error:e.message};}}));if(n!==generation)return;

@@ -1,14 +1,16 @@
 {
   "id": "weatherwindow",
   "title": "Weather Window",
-  "description": "Find your next outdoor window with Canadian weather, hourly forecasts, air quality and official alert areas.",
+  "description": "Check Canadian forecasts, air quality and alerts, then find past weather at nearby stations and compare saved airport forecasts.",
   "category": "places",
   "tags": [
     "weather",
     "air quality",
     "Canada",
     "alerts",
-    "outdoors"
+    "outdoors",
+    "weather history",
+    "forecast accuracy"
   ],
   "icon": "map",
   "url": "/weatherwindow/",
@@ -17,7 +19,7 @@
   "access": "browser",
   "data_info": {
     "mode": "live",
-    "detail": "Official ECCC current weather, hourly and text forecasts, AQHI and alert polygons for Canadian places.",
+    "detail": "ECCC supplies current reports and the historical station directory. Weather Archive and Forecast Receipt open separately.",
     "cadence": "Live on demand; daily source checks"
   }
 }
