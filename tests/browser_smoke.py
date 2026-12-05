@@ -50,6 +50,12 @@ def main():
     page.locator('#status').filter(has_text='Sources retrieved').wait_for()
     assert '-3.6°C' in page.locator('#conditions').inner_text()
     assert page.locator('#hours tr').count()>12
+    assert page.locator('#preview button').count()==6
+    assert page.locator('#presets [aria-pressed=true]').count()==1
+    assert page.locator('.hero img').evaluate('img=>img.complete && img.naturalWidth>0')
+    page.locator('#preview button').nth(3).press('Enter')
+    assert page.locator('#hours tr').nth(3).evaluate('row=>document.activeElement===row')
+    assert page.locator('#preview button b').nth(3).inner_text()==page.locator('#hours tr').nth(3).locator('td').last.inner_text()
     assert '1 active alert area' in page.locator('#alert-status').inner_text()
     assert page.locator('#map .leaflet-container').count()==0 # map container itself owns this class
     assert page.locator('#map').evaluate('(el)=>el.classList.contains("leaflet-container")')
@@ -75,9 +81,19 @@ def main():
     assert not page.locator('#history-status').inner_text()
     page.locator('#min_temp').fill('-20');page.locator('#max_temp').fill('30');page.locator('#max_wind').fill('100');page.locator('#max_pop').fill('100');page.locator('#threshold-form button').click()
     assert page.locator('#hours tr.match').count()>0
+    assert page.locator('#preview button.match').count()==6
     page.screenshot(path=str(ROOT/'browser-checks/desktop.png'),full_page=True)
     page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     page.screenshot(path=str(ROOT/'browser-checks/mobile.png'),full_page=True)
+    page.set_viewport_size({'width':320,'height':750})
+    page.reload()
+    page.locator('#status').filter(has_text='Sources retrieved').wait_for()
+    assert page.locator('#presets').is_hidden()
+    page.locator('#shortcuts summary').click()
+    assert page.locator('#presets button').first.is_visible()
+    page.locator('.jump').click()
+    assert page.url.endswith('#selected')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     assert not errors,errors
     browser.close()
   finally:server.shutdown()

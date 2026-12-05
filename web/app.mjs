@@ -5,6 +5,7 @@ const fmt=(v,s='')=>v===null||v===undefined?'Unavailable':`${v}${s}`;
 const date=t=>Number.isFinite(Date.parse(t))?new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Time unavailable';
 function stored(name,fallback){try{return JSON.parse(localStorage.getItem(key+name))??fallback;}catch{return fallback;}}
 function persist(name,value){try{localStorage.setItem(key+name,JSON.stringify(value));return true;}catch{$('status').textContent='Browser storage is unavailable; this selection stays in this tab only.';return false;}}
+if(matchMedia('(max-width:48rem)').matches)$('shortcuts').open=false;
 const config=await (await fetch('./config.json')).json();
 let limits=config.thresholds;try{limits=thresholds(stored('limits',limits));}catch{}
 for(const [k,v] of Object.entries(limits))$(k).value=v;
@@ -15,14 +16,45 @@ async function json(url){const r=await fetch(url,{signal:AbortSignal.timeout(con
 async function collection(url,maxPages=1){const features=[];for(let i=0;i<maxPages;i++){const d=await json(url);if(!Array.isArray(d.features))throw Error('Unexpected ECCC collection');features.push(...d.features);const next=d.links?.find(l=>l.rel==='next')?.href;if(!next){if(Number.isFinite(d.numberMatched)&&features.length<d.numberMatched)throw Error('Incomplete ECCC collection');return features;}if(i===maxPages-1)throw Error('Response exceeds the displayed coverage limit');const u=new URL(next,url);if(u.origin!==new URL(config.api_base).origin)throw Error('Unexpected collection pagination');url=u.href;}return features;}
 function api(name,params){const u=new URL(`${name}/items`,config.api_base);for(const [k,v] of Object.entries({f:'json',...params}))u.searchParams.set(k,v);return u.href;}
 function sourceLink(label,url){const a=node('a',label);try{const u=new URL(url);if(u.protocol==='https:'&&(u.hostname==='weather.gc.ca'||u.hostname.endsWith('.weather.gc.ca')))a.href=u.href;}catch{}return a;}
-function renderSaved(){const group=$('saved');group.replaceChildren();if(saved.length)group.append(node('span','Saved:'));for(const p of saved){const b=node('button',p.name);b.addEventListener('click',()=>choose(p));group.append(b);}$('save').textContent=saved.some(p=>p.id===selected?.id)?'Remove saved place':'Save this place';}
+function renderSaved(){
+ for(const button of document.querySelectorAll('#presets button'))button.setAttribute('aria-pressed',String(button.dataset.place===selected?.id));
+ const group=$('saved');group.replaceChildren();if(saved.length)group.append(node('span','Saved:'));for(const p of saved){const b=node('button',p.name);b.setAttribute('aria-pressed',String(p.id===selected?.id));b.addEventListener('click',()=>choose(p));group.append(b);}$('save').textContent=saved.some(p=>p.id===selected?.id)?'Remove saved place':'Save this place';}
 function renderMap(){if(!window.L||!selected)return;if(!map){map=L.map('map').setView([selected.lat,selected.lon],8);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · ECCC data',maxZoom:16}).addTo(map);layers=L.layerGroup().addTo(map);}layers.clearLayers();map.setView([selected.lat,selected.lon],8);L.circleMarker([selected.lat,selected.lon],{radius:8,color:'#163c46',fillColor:'#fff',fillOpacity:1,weight:3}).bindPopup(node('strong',selected.name)).addTo(layers);
  for(const a of board?.alerts?.data||[])L.geoJSON(a,{style:{color:a.properties.risk_colour_en==='red'?'#a31d25':'#ca811f',weight:2,fillOpacity:.12},onEachFeature:(f,l)=>l.bindPopup(node('p',`${f.properties.alert_name_en} · ${f.properties.feature_name_en}`))}).addTo(layers);
  for(const a of (board?.aqhi?.data||[]).map(a=>({...a,distance:Math.hypot(a.lat-selected.lat,a.lon-selected.lon)})).filter(a=>a.distance<4))L.circleMarker([a.lat,a.lon],{radius:7,color:'#146e78',fillOpacity:.8}).bindPopup(node('p',`${a.name}: AQHI ${fmt(a.aqhi)} · ${date(a.at)}`)).addTo(layers);
 }
-function renderHours(){const w=board?.city?.data;$('hours').replaceChildren();$('windows').replaceChildren();if(!w){$('window-status').textContent='An hourly forecast is not available.';return;}const hours=w.hours.filter(h=>Date.parse(h.at)>=Date.now()-60_000);$('hourly-date').textContent=`Hourly forecast source time: ${date(w.hourly_at)} · ${ageLabel(w.hourly_at,1080)}. Displayed hours use your device timezone.`;const blocks=windows(w.hours,limits);for(const b of blocks)$('windows').append(node('span',`${date(b.start)}${b.hours>1?' – '+date(b.end):''} · ${b.hours} hourly point${b.hours===1?'':'s'}`,'window'));
+function renderHours(){
+ const w=board?.city?.data;
+ for(const id of ['hours','windows','preview','hourly-date'])$(id).replaceChildren();
+ $('next').hidden=true;
+ if(!w){$('window-status').textContent='An hourly forecast is not available.';return;}
+ const now=Date.now();
+ const hours=w.hours.filter(h=>Date.parse(h.at)>=now-60_000);
+ $('hourly-date').textContent=`Hourly forecast source time: ${date(w.hourly_at)} · ${ageLabel(w.hourly_at,1080)}. Displayed hours use your device timezone.`;
+ const blocks=windows(w.hours,limits,now);
+ for(const b of blocks)$('windows').append(node('span',`${date(b.start)}${b.hours>1?' – '+date(b.end):''} · ${b.hours} hourly point${b.hours===1?'':'s'}`,'window'));
  $('window-status').textContent=blocks.length?`${blocks.length} matching stretch${blocks.length===1?'':'es'} in the available hourly forecast. Check alerts and air quality separately.`:hours.length?'No available hours match all your limits. Unknown readings do not count as matches.':'No future hourly forecast is available.';
- for(const h of hours){const status=windowStatus(h,limits),tr=node('tr',undefined,status);for(const text of [date(h.at),h.condition||'Unavailable',fmt(h.temperature),fmt(h.wind)+(h.gust===null?'':' / '+h.gust),fmt(h.pop),status==='match'?'Matches limits':status==='unknown'?'Unknown inputs':'Outside limits'])tr.append(node('td',text));$('hours').append(tr);}}
+ const times=new Intl.DateTimeFormat(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'});
+ for(const [index,h] of hours.entries()){
+  const status=windowStatus(h,limits),tr=node('tr',undefined,status);
+  const verdict={match:'Matches limits',unknown:'Unknown inputs',outside:'Outside limits'}[status];
+  for(const text of [date(h.at),h.condition||'Unavailable',fmt(h.temperature),fmt(h.wind)+(h.gust===null?'':' / '+h.gust),fmt(h.pop),verdict])tr.append(node('td',text));
+  $('hours').append(tr);
+  if(index>=6)continue;
+  // Use exactly the same values and verdict as the detailed row.
+  const jump=node('button',undefined,status);
+  jump.type='button';
+  jump.append(node('span',times.format(new Date(h.at))),node('strong',fmt(h.temperature,'°C')),
+   node('span',h.condition||'Condition unavailable'),node('span','Precip. '+fmt(h.pop,'%')),node('b',verdict));
+  tr.tabIndex=-1;
+  jump.addEventListener('click',()=>{
+   tr.focus({preventScroll:true});
+   tr.scrollIntoView({block:'center',inline:'start'});
+  });
+  $('preview').append(jump);
+ }
+ $('next').hidden=!hours.length;
+}
 function render(){if(!selected||!board)return;$('selected').textContent=selected.name;let note=`${selected.province} · ${selected.lat.toFixed(2)}, ${selected.lon.toFixed(2)}`;if(selected.forecast_name)note+=` · Nearest forecast place: ${selected.forecast_name} (${Math.round(selected.distance)} km away)`;$('place-note').textContent=note;
  $('conditions').replaceChildren();const w=board.city?.data;const card=(title,value,note)=>{const c=node('article',undefined,'card');c.append(node('span',title),node('strong',value),node('small',note));$('conditions').append(c);};
  if(w){card('Observed temperature',fmt(w.temperature,'°C'),`${w.condition||'Condition unavailable'} · ${w.station||'Station unavailable'}`);card('Observed wind',fmt(w.wind,' km/h'),`Gust ${fmt(w.gust,' km/h')} · humidity ${fmt(w.humidity,'%')}`);card('Observation time',date(w.observed_at),ageLabel(w.observed_at,config.observation_stale_minutes));if(w.feels!==null)card('Feels like',fmt(w.feels,'°C'),'Source wind chill or humidex');}
@@ -122,4 +154,4 @@ $('threshold-form').addEventListener('submit',e=>{e.preventDefault();try{limits=
 $('save').addEventListener('click',()=>{if(!selected)return;saved=saved.some(p=>p.id===selected.id)?saved.filter(p=>p.id!==selected.id):[...saved,selected];persist('places',saved);renderSaved();});
 $('clear-saved').addEventListener('click',()=>{saved=[];persist('places',saved);renderSaved();});$('refresh').addEventListener('click',load);
 $('locate').addEventListener('click',()=>{if(!navigator.geolocation){$('status').textContent='Location is unavailable; enter coordinates or a city.';return;}navigator.geolocation.getCurrentPosition(pos=>{try{choose(findPlace(`${pos.coords.latitude.toFixed(4)},${pos.coords.longitude.toFixed(4)}`,places));}catch(e){$('status').textContent=e.message;}},()=>{$('status').textContent='Location was unavailable or permission was declined. Choose a city instead.';},{timeout:10000,maximumAge:300000});});
-try{const catalogue=await (await fetch('./data/catalog.json')).json();places=catalogue.places;for(const p of places){const o=node('option');o.value=`${p.name}, ${p.province}`;o.label=`${p.id} · ${p.name_fr}`;$('places').append(o);}$('directory').textContent=`${places.length} official ECCC forecast places · directory checked ${date(catalogue.checked_at)}. Coordinates select the nearest forecast place.`;for(const id of config.presets){const p=places.find(p=>p.id===id);if(p){const b=node('button',`${p.name}, ${p.province}`);b.addEventListener('click',()=>choose(p));$('presets').append(b);}}const health=await (await fetch('./data/source-health.json')).json();$('health').textContent=`Automated source access check: ${date(health.checked_at)}. This checks API availability, not the age of today's weather.`;const params=new URLSearchParams(location.search);let start=saved[0]||places.find(p=>p.id===config.default_place)||places[0];if(params.has('lat')&&params.has('lon')){try{start=findPlace(`${params.get('lat')},${params.get('lon')}`,places);}catch{}}else if(params.has('place')){try{start=findPlace(params.get('place'),places);}catch{}}await choose(start);}catch(e){$('status').textContent='The place directory could not be loaded. Reload or use the official weather links below.';}
+try{const catalogue=await (await fetch('./data/catalog.json')).json();places=catalogue.places;for(const p of places){const o=node('option');o.value=`${p.name}, ${p.province}`;o.label=`${p.id} · ${p.name_fr}`;$('places').append(o);}$('directory').textContent=`${places.length} official ECCC forecast places · directory checked ${date(catalogue.checked_at)}. Coordinates select the nearest forecast place.`;for(const id of config.presets){const p=places.find(p=>p.id===id);if(p){const b=node('button',`${p.name}, ${p.province}`);b.dataset.place=p.id;b.addEventListener('click',()=>choose(p));$('presets').append(b);}}const health=await (await fetch('./data/source-health.json')).json();$('health').textContent=`Automated source access check: ${date(health.checked_at)}. This checks API availability, not the age of today's weather.`;const params=new URLSearchParams(location.search);let start=saved[0]||places.find(p=>p.id===config.default_place)||places[0];if(params.has('lat')&&params.has('lon')){try{start=findPlace(`${params.get('lat')},${params.get('lon')}`,places);}catch{}}else if(params.has('place')){try{start=findPlace(params.get('place'),places);}catch{}}await choose(start);}catch(e){$('status').textContent='The place directory could not be loaded. Reload or use the official weather links below.';}

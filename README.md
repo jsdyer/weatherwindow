@@ -5,8 +5,10 @@ A live Canadian weather board for current conditions, text and hourly forecasts,
 Use https://coolcode.ca/weatherwindow/
 
 <!-- coolcode:guide -->
-Choose a Canadian place or coordinates and set outdoor limits. Check the separate alerts and air quality reports. Saving a place bookmarks it. Under Past weather, choose a month and open a nearby station in Weather Archive. Compare saved airport predictions with later measurements in Forecast Receipt. These archives cannot replay the city board.
+Choose a Canadian place or coordinates and set outdoor limits. In the hourly planner, select one of the next six forecast hours to jump to its temperature, wind, gusts and precipitation probability. Check the separate alerts and air quality reports. Saving a place bookmarks it. Under Past weather, choose a month and open a nearby station in Weather Archive. Compare saved airport predictions with later measurements in Forecast Receipt. These archives cannot replay the city board.
 <!-- /coolcode:guide -->
+
+The blue window and sun are the app mark, independent of current conditions. On narrow screens, expand **Quick picks and coverage** for the preset cities. The hourly preview repeats up to six available rows, using the same source time, limits and missing-value rules as the full table. Select a preview by touch, mouse or keyboard to focus the corresponding row. Times use the device time zone, including when looking at a distant place.
 
 ## What the board means
 
