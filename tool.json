@@ -1,7 +1,7 @@
 {
   "id": "weatherwindow",
   "title": "Weather Window",
-  "description": "Check Canadian forecasts, air quality and alerts, then find past weather at nearby stations and compare saved airport forecasts.",
+  "description": "Check Canadian weather, air quality, alerts and past airport forecasts. Explore worldwide temperature and precipitation ranges hour by hour.",
   "category": "places",
   "tags": [
     "weather",
@@ -10,7 +10,13 @@
     "alerts",
     "outdoors",
     "weather history",
-    "forecast accuracy"
+    "forecast accuracy",
+    "forecast range",
+    "weather ensemble",
+    "GEM",
+    "forecast uncertainty",
+    "freezing",
+    "Open-Meteo"
   ],
   "icon": "map",
   "url": "/weatherwindow/",
@@ -19,7 +25,7 @@
   "access": "browser",
   "data_info": {
     "mode": "live",
-    "detail": "ECCC supplies current reports and the historical station directory. Weather Archive and Forecast Receipt open separately.",
+    "detail": "Canadian conditions and station data from ECCC. The separate worldwide forecast range uses GEM via Open-Meteo and GeoNames place search on demand.",
     "cadence": "Live on demand; daily source checks"
   }
 }

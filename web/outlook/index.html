@@ -1,0 +1,30 @@
+<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../window.svg"><title>Seven-day forecast range | Weather Window</title>
+<link rel="canonical" href="https://coolcode.ca/weatherwindow/outlook/">
+<meta name="description" content="Explore the range of hourly forecasts for a place anywhere in the world. Count how many Canadian model runs show freezing temperatures or precipitation.">
+<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="outlook.css">
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script><script type="module" src="outlook.mjs"></script></head>
+<body data-tool="weatherwindow"><header><a href="https://coolcode.ca/">← CoolCode</a><a href="../">Weather Window · Canadian forecasts</a><a href="../#history">Past weather</a></header>
+<main><div class="sky">
+<section class="hero"><p class="eyebrow">Weather Window · Worldwide</p><h1>Will it freeze?</h1>
+<p>Canada’s weather model tries slightly different starting conditions. See where the forecasts agree and where they spread out over seven days.</p></section>
+<section class="panel picker"><form id="find"><label for="query">Town or latitude, longitude</label><div class="input-row"><input type="search" id="query" placeholder="Langley" required maxlength="120"><button>Find</button></div></form>
+<div class="pills" id="presets"></div><p id="hint" role="status"></p><div id="options" class="pills"></div>
+<p class="muted">Place names go to Open-Meteo search. Choosing a place sends its coordinates to Open-Meteo for a forecast. Use a public location.</p></section>
+</div>
+<section id="desk" class="panel" hidden>
+<p class="eyebrow">Canadian GEM global ensemble</p><h2 id="name" tabindex="-1"></h2>
+<p id="time" class="muted"></p>
+<div class="input-row"><label>Compare forecasts<select id="variable"><option value="temperature_2m">Temperature (°C)</option><option value="precipitation">Hourly precipitation (mm)</option></select></label>
+<label><span id="condition">At or below (°C)</span><input type="number" step="0.1" id="limit" value="0" required></label></div>
+<p id="date"></p><div class="cards" aria-live="polite"><div class="card">Median<strong id="median"></strong></div><div class="card">Middle 80%<strong id="band"></strong></div><div class="card"><span id="label"></span><strong id="ratio"></strong></div></div>
+<div id="graph"><svg id="fan" role="img"></svg></div>
+<label>Move through the hours<input id="hour" type="range" min="0" max="167" value="0"></label>
+<p id="reading"></p><p class="muted">The dark line is the median. The blue band runs from the 10th to the 90th percentile. Orange marks your threshold when it falls within the graph. Select the chart or move the slider.</p>
+<div class="pills"><button id="now">Nearest hour</button><button id="wide">Widest spread</button><button id="split">Most disagreement</button><button id="save">Download CSV</button><button id="again">Refresh</button></div>
+<details><summary>Hourly values and run counts</summary><div class="table-wrap" tabindex="0"><table><thead><tr><th>Local time</th><th>10th</th><th>Median</th><th>90th</th><th>Meet threshold</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+</section>
+<section class="panel"><h2>What the range means</h2><p>A count of 15 out of 21 means 15 model forecasts met your condition for the selected hour. All use the same model, so that fraction alone cannot tell you the exact chance of an event. The range can miss the actual outcome.</p>
+<p>Temperature is at two metres. Precipitation includes rain and the water equivalent of frozen precipitation in the preceding hour. The model represents a broad area. Local terrain and coastal weather can differ. The graph uses the location’s time zone and the CSV uses UTC.</p>
+<p>Forecasts by <a href="https://open-meteo.com/en/docs/ensemble-api">Open-Meteo</a> using ECCC GEM. Place search by <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo and GeoNames</a>. Adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. For Canadian public warnings, consult <a href="https://weather.gc.ca/">Environment Canada</a>.</p></section>
+</main><footer><a href="../">← Canadian weather board</a> · <a href="https://github.com/jsdyer/weatherwindow">Source and guide</a></footer></body></html>

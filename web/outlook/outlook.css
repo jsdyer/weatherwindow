@@ -1,0 +1,18 @@
+#desk .input-row{align-items:end;gap:1rem}
+#desk .input-row label{max-width:100%}
+select,#limit{font:inherit;max-width:100%;color:var(--navy);display:block;margin-top:.2rem;border:1px solid #6485a6;background:white;min-height:44px;border-radius:.4rem;padding:.5rem}
+#limit{width:9rem}
+#date{margin-top:1.2rem;font-weight:bold}
+#desk .cards{grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr))}
+#desk .card{padding:.8rem 1rem;font-size:1rem}
+#desk .card strong{display:block;font-size:1.3rem}
+#fan{display:block;width:100%;height:clamp(235px,31vw,320px);cursor:crosshair;touch-action:pan-y}
+#hour{width:100%;display:block;margin:0;padding:0;accent-color:var(--accent)}
+#reading{font-weight:650}
+.table-wrap{max-height:25rem} #options{max-height:16rem;overflow:auto}
+#fan text{font:12px system-ui;fill:#284769}
+#hint:empty{display:none}
+#desk[hidden]{display:none}
+@media(max-width:490px){#desk .card{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;padding:.6rem}#desk .card strong{font-size:1rem} #desk .input-row{gap:.4rem}}
+#desk.invalid>.input-row~*{display:none}
+#desk.invalid>.input-row:after{content:'Enter a valid threshold in the selected units.';color:#842407}

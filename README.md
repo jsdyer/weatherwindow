@@ -6,6 +6,7 @@ Use https://coolcode.ca/weatherwindow/
 
 <!-- coolcode:guide -->
 Choose a Canadian place or coordinates and set outdoor limits. In the hourly planner, select one of the next six forecast hours to jump to its temperature, wind, gusts and precipitation probability. Check the separate alerts and air quality reports. Saving a place bookmarks it. Under Past weather, choose a month and open a nearby station in Weather Archive. Compare saved airport predictions with later measurements in Forecast Receipt. These archives cannot replay the city board.
+Choose Forecast range worldwide to see how many forecasts meet a threshold. Try Langley at freezing, then change to hourly precipitation and find the hour with the most disagreement.
 <!-- /coolcode:guide -->
 
 The blue window and sun are the app mark, independent of current conditions. On narrow screens, expand **Quick picks and coverage** for the preset cities. The hourly preview repeats up to six available rows, using the same source time, limits and missing-value rules as the full table. Select a preview by touch, mouse or keyboard to focus the corresponding row. Times use the device time zone, including when looking at a distant place.
@@ -62,3 +63,11 @@ python3 tests/browser_smoke.py
 ```
 
 The build is offline and creates relative, content-versioned assets in `dist/`; do not commit `dist/`. Browser checks run under Chrome in CI at the project subpath with real-shape fixtures, test saved places, unknown values, source failure retention and mobile overflow. CI publishes successful `main` builds through GitHub Pages. Enable GitHub Actions as the Pages source. Follow the hub [tool lifecycle](https://github.com/jsdyer/jsdyer.github.io/blob/main/docs/tool-lifecycle.md) for catalogue, guide, watchdog, audit, Worker ID and sitemap integration. Weather Window requires no secret or new API route.
+
+## Forecast range worldwide
+
+At [Forecast range](https://coolcode.ca/weatherwindow/outlook/) the visitor can choose a preset, look up a public place in [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) or enter a latitude and longitude. The query goes to the geocoder on submission. Choosing a location or refreshing sends coordinates directly to the [Open-Meteo Ensemble API](https://open-meteo.com/en/docs/ensemble-api). No history, signup or API key. No changes to Canadian weather collection. The worldwide view reads live data in the browser only.
+
+Join on the hourly Unix timestamp and location. The Canadian GEM global control and each numbered member count once. At each time use finite members only. Interpolate linearly at the 10th, 50th and 90th percentiles of ordered values (index p × (n − 1)). A zero stays zero. Unavailable hours are gaps. Warm and cold runs of one model do not establish calibrated probabilities. Most disagreement picks the first future hour with a split closest to half. Widest spread uses the difference between the 90th and 10th percentiles. Downloading includes the active threshold, counts and quantiles in UTC. Selected place, grid location and retrieval time appear with the graph. Precipitation is liquid-equivalent millimetres in the preceding hour, including frozen forms.
+
+Data by ECCC via Open-Meteo and GeoNames via Open-Meteo, adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [Open-Meteo terms](https://open-meteo.com/en/terms). This feature is for non-commercial use. Edit presets in web/outlook/ensemble.mjs for quick picks. Run the tests and static build described above. Push to main to publish. The existing daily directory refresh is independent of this live tab.
